@@ -12,7 +12,7 @@ const NAMES = new Map(PRODUCTS.map(p => [p.key, p.name]));
 const EXTRA: Record<string, string> = { nonzoomer: "Non Zoomer", tickborne: "Tick Borne" };
 
 const int = (v: number) => Math.round(v).toLocaleString("en-US");
-const usd = (v: number) => (Math.abs(v) >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : `$${int(v / 1e3)}K`);
+const usd = (v: number) => (v === 0 ? "$0" : Math.abs(v) >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : `$${int(v / 1e3)}K`);
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
 const toned = (ratio: number) => (ratio >= 1 ? { say: "On pace", tone: "good" as const } : ratio >= 0.9 ? { say: "Slightly behind", tone: "watch" as const } : { say: "Behind", tone: "bad" as const });
@@ -49,9 +49,9 @@ export function GoalsCard({ s }: { s: GoalSummary }) {
     <section aria-label={`${s.year} goals`} style={{ background: "#FFFFFF", border: `1px solid ${LINE}`, padding: "12px 16px", marginBottom: 16, color: INK }}>
       <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
         <b style={{ fontSize: 14 }}>{s.year} goals</b>
-        <span style={{ fontSize: 11.5, color: GREY }}>Your share of each state’s goal · data through {s.dataThrough}</span>
+        <span style={{ fontSize: 11.5, color: GREY }}>From each state’s goal · data through {s.dataThrough}</span>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(170px,1fr))", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(140px,1fr))", gap: 12 }}>
         {tiles.map(t => (
           <div key={t.name}>
             <div style={{ fontSize: 11, color: GREY }}>{t.name}</div>
@@ -77,7 +77,7 @@ export function GoalsCard({ s }: { s: GoalSummary }) {
                 <Fragment key={g.group}>
                   <tr>
                     <td style={{ ...td, textAlign: "left" }}>
-                      <button type="button" aria-expanded={open === g.group} onClick={() => setOpen(open === g.group ? null : g.group)} style={{ border: "none", background: "none", padding: 0, font: "inherit", fontWeight: 600, cursor: "pointer" }}>{g.group}</button>
+                      <button type="button" aria-expanded={open === g.group} onClick={() => setOpen(open === g.group ? null : g.group)} style={{ border: "none", background: "none", padding: 0, font: "inherit", textAlign: "left", fontWeight: 600, cursor: "pointer" }}>{g.group}</button>
                     </td>
                     {cells(g.goal, g.sold)}
                   </tr>
