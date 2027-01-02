@@ -1776,7 +1776,7 @@ export function RcaDashboardPage() {
                 </div>
                 <div className="rca-controls-row">
                   <label>
-                    2026 revenue target ($)
+                    {cfg.currentEnd.slice(0, 4)} revenue target ($)
                     <input
                       type="number"
                       step={1000000}

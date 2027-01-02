@@ -671,9 +671,7 @@ const SECTIONS: Section[] = [
 
 const NOT_YET = [
   { name: "Pipeline", why: "needs CRM pipeline data" },
-  { name: "Unconverted prospects", why: "needs CRM lead data" },
-  { name: "Win rate", why: "needs CRM opportunity data" },
-  { name: "Stack penetration and Stack mix", why: "need per-order panel mix" },
+  { name: "Stack mix", why: "needs per-order panel mix" },
 ];
 
 /** The scorecard grid exactly as it is on the window tabs: one row per pillar, four columns, with a one-line summary per cell. */
@@ -682,12 +680,12 @@ const MATRIX: Array<{ pillar: string; cells: MxCell[] }> = [
   { pillar: "New Business", cells: [
     { label: "New Revenue", says: "Money from new clinics and clinics that came back." },
     { label: "Pipeline", says: "Not in the data yet.", kind: "na" },
-    { label: "Unconverted prospects", says: "Not in the data yet.", kind: "na" },
-    { label: "Win rate", says: "Not in the data yet.", kind: "na" },
+    { label: "Unconverted prospects", says: "Sign-ups in the window that have not ordered.", kind: "act" },
+    { label: "Sign-up to first order", says: "Share of the window's sign-ups that ordered." },
   ] },
   { pillar: "Bundle growth", cells: [
     { label: "AOV", says: "Average spend per order against normal." },
-    { label: "Stack penetration", says: "Not in the data yet.", kind: "na" },
+    { label: "Stack penetration", says: "Share of orders that are bundles, against the goal." },
     { label: "Low-AOV customers", says: "Clinics placing orders under $400.", kind: "act" },
     { label: "Stack mix", says: "Not in the data yet.", kind: "na" },
   ] },

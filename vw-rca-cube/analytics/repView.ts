@@ -9,7 +9,8 @@
  */
 import { isAtRiskInWindow, type WholeWindow } from "./atRisk";
 import { AT_RISK_TAG, inCallFirstWindow, onCallFirstTag, topCohortAtRisk } from "./callFirst";
-import { isCompanyLead, isTeamScope, teamOf } from "./scope";
+import { isCompanyLead, isTeamScope, teamOf, repsInScope } from "./scope";
+import { signupCounts } from "./survey";
 import { goalRowFor, mainSettings, newGoalFor, newGoalOf, newShareOver, scopeWeight, sliceOf, targetScale } from "./baseline";
 import { v } from "convex/values";
 import { drill, matchesFocus, type ClinicRow } from "./clinics";
@@ -138,6 +139,9 @@ export const book = scopedQuery({
     // is on or before the tab's last day (2026-10-18). The new-clinic funnel below keeps its own membership (newGroups).
     const tabEnd = winDays.length ? winDays[winDays.length - 1] : cutoff;
     const isNew = (r: ClinicRow) => !!r.isNew && (r.firstOrder ?? "") <= tabEnd;
+    const leads = (await Promise.all((await repsInScope(ctx, cfg.gen ?? 0, args.sales)).map(rep =>
+      ctx.db.query("signupLead").withIndex("by_gen_sales", q => q.eq("gen", cfg.gen ?? 0).eq("sales", rep)).collect()))).flat();
+    const signup = signupCounts(leads, winDays[0] ?? cfg.currentStart, tabEnd);
     const newRows = rows.filter(isNew);
     // Retention, NRR, expansion and churn compare with what these clinics actually did before (the BASELINE, a mean
     // run rate), not with the goal (baseline plus the P75 stretch): retention is "did they keep what they had".
@@ -733,6 +737,8 @@ export const book = scopedQuery({
         existingAov: exOrd ? exAct / exOrd : null,
         existingBaseAov: exExpOrd ? exExp / exExpOrd : null,
         bundlePen: orders ? bundleOrders / orders : null,
+        signups: signup.signups,
+        noOrderSignups: signup.noOrder,
         lowAov: lowAov.length,
         aovOpp,
         ordersPerCustomer: active.length ? orders / active.length : null,

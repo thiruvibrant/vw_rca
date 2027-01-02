@@ -21,8 +21,8 @@ export type Ready = "ready" | "partial" | "need";
 
 /** The scorecard matrix columns for a pillar: Outcome, Leading indicator, Opportunity (where to act), Diagnostic. */
 export const MATRIX: Record<Pillar, { out: string; lead: [string, string]; opp: [string, string]; diag: [string, string] }> = {
-  "New Business": { out: "New Revenue", lead: ["Pipeline", "needs CRM pipeline data"], opp: ["Unconverted prospects", "needs CRM lead data"], diag: ["Win rate", "needs CRM opportunity data"] },
-  "Bundle growth": { out: "AOV", lead: ["Stack penetration", "no data yet"], opp: ["Low-AOV customers", "clinics under $400 AOV"], diag: ["Stack mix", "no data yet"] },
+  "New Business": { out: "New Revenue", lead: ["Pipeline", "needs CRM pipeline data"], opp: ["Unconverted prospects", "sign-ups with no order yet"], diag: ["Sign-up to first order", "share of sign-ups that ordered"] },
+  "Bundle growth": { out: "AOV", lead: ["Stack penetration", "share of orders that are bundles"], opp: ["Low-AOV customers", "clinics under $400 AOV"], diag: ["Stack mix", "no data yet"] },
   "Product Growth": { out: "Target Product Orders", lead: ["Product adoption", "new clinics on 2+ families"], opp: ["Product whitespace", "eligible clinics that never ordered the family"], diag: ["Repeat product rate", "clinic × family pairs reordered"] },
   Retention: { out: "Revenue Retention", lead: ["Repeat ordering", "ordered 2+ times"], opp: ["At-risk customers", "slipping or well under baseline"], diag: ["Customer churn", "45 days since the last order"] },
   Expansion: { out: "Expansion Revenue", lead: ["Products per customer", "families per clinic"], opp: ["Cross-sell candidates", "active clinics on 1–2 families"], diag: ["NRR", "existing clinics vs baseline"] },

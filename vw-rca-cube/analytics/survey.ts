@@ -75,6 +75,12 @@ const median = (xs: number[]) => {
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 };
 
+/** Sign-ups dated in [start, end], and how many had not ordered by `end` (the New business funnel's definition). */
+export function signupCounts(leads: Array<{ date: string; firstOrder?: string }>, start: string, end: string) {
+  const win = leads.filter(l => l.date >= start && l.date <= end);
+  return { signups: win.length, noOrder: win.filter(l => !l.firstOrder || l.firstOrder > end).length };
+}
+
 export const MIX_DIMS = ["ready", "source", "ppw", "cred"] as const;
 export type MixDim = (typeof MIX_DIMS)[number];
 export type MixRow = {

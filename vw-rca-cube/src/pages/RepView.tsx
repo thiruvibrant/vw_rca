@@ -2093,8 +2093,14 @@ function scoreRows(b: Book, fams: Wins, pg?: PGStats | null, scope?: { family: s
           tone: "act",
         },
         NA("Pipeline", "needs CRM pipeline data"),
-        NA("Unconverted prospects", "needs CRM lead data"),
-        NA("Win rate", "needs CRM opportunity data"),
+        k.signups ? {
+          label: "Unconverted prospects", value: String(k.noOrderSignups), sub: `of ${k.signups} sign-ups in this window, no order yet`,
+          n: k.noOrderSignups, u: "n", better: -1, tone: "act",
+        } : NA("Unconverted prospects", "no sign-ups in this window"),
+        k.signups ? {
+          label: "Sign-up to first order", value: P(1 - k.noOrderSignups / k.signups), sub: `${k.signups - k.noOrderSignups} of ${k.signups} sign-ups ordered`,
+          n: 1 - k.noOrderSignups / k.signups, u: "%", better: 1, tone: "act",
+        } : NA("Sign-up to first order", "no sign-ups in this window"),
       ],
     },
     {
@@ -2107,7 +2113,11 @@ function scoreRows(b: Book, fams: Wins, pg?: PGStats | null, scope?: { family: s
           ids: b.activeIds, n: k.aov, u: "$", better: 1,
           tone: aovVs(k, "auto").tone,
         },
-        NA("Stack penetration", "needs per-order panel mix"),
+        k.bundlePen !== null ? {
+          label: "Stack penetration", value: P(k.bundlePen), ids: b.activeIds, n: k.bundlePen, u: "%", better: 1,
+          sub: k.goalBundlePen !== null ? `of orders are bundles · goal ${P(k.goalBundlePen)}` : `of orders are bundles · baseline ${P(k.baseBundlePen)}`,
+          tone: vsTone((k.goalBundlePen ?? k.baseBundlePen) ? k.bundlePen / (k.goalBundlePen ?? k.baseBundlePen ?? 1) : null),
+        } : NA("Stack penetration", "no orders in this window"),
         { label: "Low-AOV customers", value: String(k.lowAov), sub: "clinics under $400 AOV", tone: "act", ids: b.opp?.lowAov?.ids, n: k.lowAov, u: "n", better: -1 },
         NA("Stack mix", "needs per-order panel mix"),
       ],
@@ -2904,7 +2914,7 @@ function kpiLibrary(k: Book, b: Book, hz: Fam | undefined, totalRev: number, pg?
     n("Bundle growth", "Bundle Penetration", "Share of orders that are bundle orders.", P(k.bundlePen)),
     n("Bundle growth", "AOV Opportunity", "Revenue if clinics below their own baseline AOV got back to it.", K(k.aovOpp)),
     n("Bundle growth", "Discount Rate", "Average discount vs list price.", null, "no list-price/discount field"),
-    n("Bundle growth", "Stack Penetration", "Orders with 2+ Zoomers.", null, "needs per-order panel mix"),
+    n("Bundle growth", "Stack Penetration", "Share of orders that are bundle orders (same as Bundle Penetration).", P(k.bundlePen)),
     n("Bundle growth", "Stack Mix", "Revenue share by panel combination.", null, "needs per-order panel mix"),
     n("Bundle growth", "Zoomers per Order", "Zoomer panels per order.", null, "needs per-order panel mix"),
     n("Product Growth", "Target Product Orders", "Selected family orders in the window (all Baseline tests together when no family is picked on the scorecard).", hz ? hz.orders.toFixed(0) : null, "no Hormone Zoomer orders"),
@@ -4047,7 +4057,7 @@ function TouchKpis({ sales, src, w }: {
 
 /* ───────────── Opportunity agenda · My week plan · Next best action (Shyam, 2026-10-05) ─────────────
  * Five cards = the scorecard's Opportunity column. Only At-risk and Low-AOV are computable from RCA
- * data; Unconverted prospects / Product whitespace / Cross-sell need CRM or clinic×product history and
+ * data; Unconverted prospects have no clinic to list here; Product whitespace / Cross-sell need clinic×product history. Those
  * show as "not in data yet" (never invented). Hours and likelihoods below are planning estimates. */
 type PlanState = { sellHours: number; weighted: boolean; pins: Record<string, "in" | "out">; /** hours the rep set for an action, replacing the estimate */ hrs?: Record<string, number> };
 type PKey = "New Business" | "Bundle growth" | "Product Growth" | "Retention" | "Expansion";
@@ -4312,7 +4322,7 @@ function OppAgenda({ b, st, planned, onToggle, onOpenClinic, onScorecard, sales,
     ids?.length && setFocus(f => (f?.label === label ? null : { focus: `ids:${ids.join(",")}`, label }));
   const cards = [
     { id: "atRisk", label: "At-risk customers", n: o.atRisk.n, up: o.atRisk.up, action: "Rescue calls before the next reorder window closes.", names: o.atRisk.names, ids: o.atRisk.ids },
-    { id: "prospects", label: "Unconverted prospects", na: "needs CRM lead data" },
+    { id: "prospects", label: "Unconverted prospects", na: "count is in the scorecard, New Business row" },
     wsAll && wsAll.ids.length
       ? { id: "whitespace", label: "Product whitespace", tag: "Foundation Zoomer", n: wsAll.ids.length, up: 0, action: "Introduce Foundation Zoomer to the clinics you marked eligible.", names: wsAll.names, ids: wsAll.ids }
       : { id: "whitespace", label: "Product whitespace", tag: "Foundation Zoomer", na: "mark clinics eligible for Foundation Zoomer in Scorecard → Product Growth" },
