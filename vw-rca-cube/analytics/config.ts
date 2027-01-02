@@ -1,3 +1,4 @@
+import { goalsForYear } from "./goalsYear";
 import { v } from "convex/values";
 import { DEFAULT_ANNUAL_TARGET } from "./targets";
 import {
@@ -74,7 +75,7 @@ export const get = scopedQuery({
       .query("periodGoal")
       .withIndex("by_gen_period", q => q.eq("gen", row.gen ?? 0).eq("periodId", "all"))
       .first();
-    return { ...row, yearBaseline: g?.yearBaseRevenue ?? null, newGoalDefault: g?.newDefaultSlice ?? null };
+    return { ...row, ...goalsForYear(row as any), yearBaseline: g?.yearBaseRevenue ?? null, newGoalDefault: g?.newDefaultSlice ?? null };
   },
 });
 

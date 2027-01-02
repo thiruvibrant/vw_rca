@@ -1,6 +1,7 @@
 import { v } from "convex/values";
 import { internalQuery } from "./_generated/server";
-import { gatedMutation, scopedMutation, scopedQuery } from "./gated";
+import { gatedMutation, gatedQuery, scopedMutation, scopedQuery } from "./gated";
+import { cleanGoals, type StoredGoals } from "../analytics/goalsYear";
 
 /**
  * User-edited settings only (Phase 3: Convex holds app state, the analytics
@@ -76,6 +77,30 @@ export const setWindow = gatedMutation({
   },
 });
 
+/** Publish the Growth plan's goals for its year; every page then reads them (analytics/goalsYear.ts). */
+export const publishGoals = gatedMutation({
+  args: { goals: v.any() },
+  handler: async (ctx, args) => {
+    const clean = cleanGoals(args.goals);
+    if (!clean) throw new Error("There is no usable target to publish.");
+    const row = await ctx.db.query("config").withIndex("by_key", q => q.eq("key", "main")).unique();
+    const by = ctx.viewer.kind === "team" ? (ctx.viewer.email ?? null) : null;
+    const goals = { ...((row as any)?.goals ?? {}), [String(clean.year)]: { ...clean, publishedAt: Date.now(), publishedBy: by } };
+    if (row) await ctx.db.patch(row._id, { goals });
+    else await ctx.db.insert("config", { ...DEFAULTS, goals });
+  },
+});
+
+/** What is published for a year, without the by-state detail. */
+export const published = gatedQuery({
+  args: { year: v.number() },
+  handler: async (ctx, args) => {
+    const row = await ctx.db.query("config").withIndex("by_key", q => q.eq("key", "main")).unique();
+    const g: StoredGoals | undefined = (row as any)?.goals?.[String(args.year)];
+    return g ? { annualTarget: g.annualTarget, bundlePenPoints: g.bundlePenPoints, publishedAt: g.publishedAt, publishedBy: g.publishedBy } : null;
+  },
+});
+
 /** Year-end revenue target (dollars). Cheap: no rebuild needed, applied at read time. */
 export const setTarget = gatedMutation({
   args: { annualTarget: v.number(), newBusinessGoal: v.optional(v.number()), bundlePenPoints: v.optional(v.union(v.number(), v.null())) },
@@ -93,8 +118,11 @@ export const setTarget = gatedMutation({
       .query("config")
       .withIndex("by_key", q => q.eq("key", "main"))
       .unique();
+    // one figure: typing a target also replaces this calendar year's published one
+    const year = String(new Date().getFullYear()), now = (row as any)?.goals?.[year];
+    const goals = now ? { goals: { ...(row as any).goals, [year]: { ...now, annualTarget: args.annualTarget, ...(args.bundlePenPoints == null ? {} : { bundlePenPoints: args.bundlePenPoints }) } } } : {};
     // null clears the goal; undefined leaves it as it is.
-    if (row) await ctx.db.patch(row._id, { annualTarget: args.annualTarget, ...(args.newBusinessGoal === undefined ? {} : { newBusinessGoal: args.newBusinessGoal }), ...(args.bundlePenPoints === undefined ? {} : { bundlePenPoints: args.bundlePenPoints ?? undefined }) });
+    if (row) await ctx.db.patch(row._id, { ...goals, annualTarget: args.annualTarget, ...(args.newBusinessGoal === undefined ? {} : { newBusinessGoal: args.newBusinessGoal }), ...(args.bundlePenPoints === undefined ? {} : { bundlePenPoints: args.bundlePenPoints ?? undefined }) });
     else await ctx.db.insert("config", { ...DEFAULTS, annualTarget: args.annualTarget });
   },
 });

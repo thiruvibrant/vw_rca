@@ -41,6 +41,8 @@ const schema = defineSchema({
     newBusinessGoal: v.optional(v.number()),
     /** Bundle-penetration goal: points added to each scope's own baseline share of bundle orders (e.g. 3 = +3 points). Unset means no goal. */
     bundlePenPoints: v.optional(v.number()),
+    /** Goals published from the Growth plan, by year (analytics/goalsYear.ts). */
+    goals: v.optional(v.any()),
     p75: v.optional(
       v.object({
         day: v.array(v.number()),

@@ -23,6 +23,7 @@
  *  ambition    = goal - baseline          (the stretch above the baseline; additive, split by baseline share)
  *  shortfall vs goal = real change - ambition = actual - goal   (what the dashboard has always shown)
  */
+import { goalsForYear } from "./goalsYear";
 import { windowP75 } from "./dateUtils";
 import type { QueryCtx } from "./_generated/server";
 
@@ -108,7 +109,8 @@ export function newGoalOf(row: GoalRow | null | undefined, st: GoalSettings | un
 /** The Settings target and new-business goal live on the shared "main" config row; a rep's own window row can hold a stale copy. */
 export async function mainSettings(ctx: { db: QueryCtx["db"] }): Promise<GoalSettings> {
   const row = await ctx.db.query("config").withIndex("by_key", q => q.eq("key", "main")).unique();
-  return { target: row?.annualTarget, newGoalExplicit: row?.newBusinessGoal, bundlePenPoints: row?.bundlePenPoints };
+  const g = goalsForYear(row as any);
+  return { target: g.annualTarget, newGoalExplicit: g.newBusinessGoal, bundlePenPoints: g.bundlePenPoints };
 }
 
 /** Same multiplier, looked up by period; 1 when the snapshot has no goal row. */

@@ -113,6 +113,9 @@ async function syncAppState() {
     if (mine && theirs && mine.bundlePenPoints !== theirs.bundlePenPoints) {
       await db.patch(mine._id, { bundlePenPoints: theirs.bundlePenPoints });
     }
+    if (mine && theirs && JSON.stringify(mine.goals) !== JSON.stringify(theirs.goals)) {
+      await db.patch(mine._id, { goals: theirs.goals });
+    }
     db.load("productEligible", seed.productEligible);
     db.load("clinicPlan", seed.clinicPlan);
   } catch (e) {

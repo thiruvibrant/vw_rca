@@ -1,3 +1,4 @@
+import { goalsForYear } from "./goalsYear";
 import { loadCfg } from "./config";
 import { DEFAULT_ANNUAL_TARGET } from "./targets";
 import { v } from "convex/values";
@@ -118,7 +119,7 @@ export const summary = scopedQuery({
       ytdRevenue = scopeYtdRev;
       ytdOrders = scopeYtdOrd;
     }
-    const target = (cfg.annualTarget ?? DEFAULT_ANNUAL_TARGET) * share;
+    const target = (goalsForYear(cfg as any).annualTarget ?? DEFAULT_ANNUAL_TARGET) * share;
 
     const projectedRemaining =
       proj.days.reduce((s, d) => s + d.rev, 0) * share;

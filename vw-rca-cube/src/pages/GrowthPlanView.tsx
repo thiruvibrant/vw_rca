@@ -5,6 +5,7 @@ import { useRcaAction } from "@/lib/rca";
 import { editedInputs, mergePlanData, scenarioInputs, type Merged } from "@/lib/growthPlanData";
 import { PlannerModel, evaluate, type SavedLevers } from "@/lib/growthPlanner";
 import { splitPlan, stateModel } from "@/lib/stateSplit";
+import { publishGoals } from "@/lib/publishGoals";
 import { stateName } from "../../analytics/geoKey";
 import { pw } from "./gatePw";
 import { Template } from "./growthplan/Template";
@@ -38,6 +39,8 @@ export function GrowthPlanView() {
   const saved = useQuery(api.growthPlan.list, { password: pw() });
   const saveM = useMutation(api.growthPlan.save);
   const removeM = useMutation(api.growthPlan.remove);
+  const publishM = useMutation(api.config.publishGoals);
+  const published = useQuery(api.config.published, { password: pw(), year: 2027 });
   const [, bump] = useReducer((n: number) => n + 1, 0);
   const [merged, setMerged] = useState<Merged | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -142,13 +145,19 @@ export function GrowthPlanView() {
       act("Save as…", () => { const n = window.prompt("Name this scenario"); if (n) void save(n); }),
       ...named.map(n => act(n === loaded ? `● ${n}` : n, () => { const s = saved!.find(x => x.name === n)!; apply(m, s.scenario as Scenario); setLoaded(n); setNote(null); })),
       act("Reset to data", () => { const { on, pon } = new PlannerModel({}).state; m.applyInputs(merged.inp); m.restoreLevers({ on, pon }); m.solveTo(0.99); m.setState({ stateUp: {} }); setLoaded(null); setNote(null); }),
+      act("Publish 2027 goals", () => {
+        const g = publishGoals(m, geo.data!.places);
+        if (!window.confirm(`Publish these as the 2027 goals on every page and for every rep?\n\nRevenue $${(g.annualTarget / 1e6).toFixed(2)}M\nBundle share +${g.bundlePenPoints} points\nState goals for ${Object.keys(g.places).length - 2} states`)) return;
+        publishM({ password: pw(), goals: g }).then(() => setNote("Published the 2027 goals."), e => setNote(String(e?.message ?? e)));
+      }, { off: !geo.data }),
       ...(loaded && named.includes(loaded) ? [act("Delete", () => { if (window.confirm(`Delete “${loaded}” for everyone?`)) { void removeM({ password: pw(), name: loaded }); setLoaded(null); setNote(`Deleted “${loaded}”.`); } })] : []),
     ];
     const when = loaded ? saved?.find(x => x.name === loaded) : null;
     v.savedLabel = `${when ? `${loaded} · saved ${when.savedBy ?? "by the team"} ${new Date(when.savedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "Dashboard data"} · ${measured} inputs measured from the data (● in Model inputs)${edited.length ? `, ${edited.length} changed by hand` : ""}, the rest are the planner’s own${note ? ` · ${note}` : ""}`;
+    if (published) v.savedLabel += ` · Published $${(published.annualTarget / 1e6).toFixed(2)}M for 2027 by ${published.publishedBy ?? "the team"}, ${new Date(published.publishedAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`;
     return v;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [merged, saved, loaded, note, model.current?.state, apply]);
+  }, [merged, saved, loaded, note, model.current?.state, apply, geo.data, published]);
 
   const plan = model.current?.state, places = geo.data?.places;
   // A copy of the plan for the picked state. Its sliders are a try-out; the quarters stay the company's.

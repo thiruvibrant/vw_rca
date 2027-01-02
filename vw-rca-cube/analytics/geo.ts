@@ -1,3 +1,4 @@
+import { goalsForYear } from "./goalsYear";
 import { newGoalFor, targetScale } from "./baseline";
 import { DEFAULT_ANNUAL_TARGET } from "./targets";
 import { loadCfg, viewerCfgKey } from "./config";
@@ -100,7 +101,7 @@ export const geoSummary = scopedQuery({
     const tabEnd = cfg ? periodRange(args.periodId, cfg.currentStart, cfg.currentEnd).end : "9999-12-31";
     const rowsIn = res.rows.filter(r => inTab(r, tabEnd));
     const gen = cfg?.gen ?? 0;
-    const annualTarget = cfg?.annualTarget ?? DEFAULT_ANNUAL_TARGET;
+    const annualTarget = goalsForYear(cfg as any).annualTarget ?? DEFAULT_ANNUAL_TARGET;
     const proj = await ctx.db
       .query("projection")
       .withIndex("by_gen", q => q.eq("gen", gen))
