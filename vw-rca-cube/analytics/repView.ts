@@ -10,7 +10,7 @@
 import { isAtRiskInWindow, type WholeWindow } from "./atRisk";
 import { AT_RISK_TAG, inCallFirstWindow, onCallFirstTag, topCohortAtRisk } from "./callFirst";
 import { isCompanyLead, isTeamScope, teamOf } from "./scope";
-import { goalRowFor, mainSettings, newGoalFor, newGoalOf, newShareOver, sliceOf, targetScale } from "./baseline";
+import { goalRowFor, mainSettings, newGoalFor, newGoalOf, newShareOver, scopeWeight, sliceOf, targetScale } from "./baseline";
 import { v } from "convex/values";
 import { drill, matchesFocus, type ClinicRow } from "./clinics";
 import { loadCfg } from "./config";
@@ -59,7 +59,7 @@ export async function repBaseline(ctx: any, periodId: string, sales: string, gen
         .filter((q: any) => q.eq(q.field("sales"), sales))
         .unique();
   if (!row) return null;
-  const k = await targetScale(ctx, { gen }, periodId);
+  const k = (await targetScale(ctx, { gen }, periodId)) * (await scopeWeight(ctx, gen, { sales }));
   return { rev: (row.expectedRevenue as number) * k, ord: (row.expectedOrders as number) * k };
 }
 

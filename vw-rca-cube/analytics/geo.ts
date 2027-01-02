@@ -1,5 +1,5 @@
 import { goalsForYear } from "./goalsYear";
-import { newGoalFor, targetScale } from "./baseline";
+import { newGoalFor, scopeWeight, targetScale } from "./baseline";
 import { DEFAULT_ANNUAL_TARGET } from "./targets";
 import { loadCfg, viewerCfgKey } from "./config";
 import { calibrate } from "./lifecycle";
@@ -376,7 +376,8 @@ export const salesReps = scopedQuery({
       const k = await targetScale(ctx, cfgL, args.periodId);
       const by = new Map(sp.map(x => [x.sales, x.expectedRevenue * k]));
       for (const r of byRep.values()) {
-        r.expected = by.get(r.name) ?? 0;
+        // the same goal as the rep's headline: existing business by state weight, plus the new-business share
+        r.expected = (by.get(r.name) ?? 0) * (await scopeWeight(ctx, cfgL?.gen ?? 0, { sales: r.name })) + (await newGoalFor(ctx, cfgL, args.periodId, r.baseline));
         r.delta = r.actual - r.expected;
       }
     }
@@ -453,7 +454,7 @@ export const scopeTotals = scopedQuery({
         )
         .filter(q => q.eq(q.field("lead"), args.teamLead))
         .unique();
-      const k = await targetScale(ctx, cfg, args.periodId);
+      const k = (await targetScale(ctx, cfg, args.periodId)) * (await scopeWeight(ctx, gen, { teamLead: args.teamLead }));
       expected = (row?.expectedRevenue ?? 0) * k;
       expectedOrders = (row?.expectedOrders ?? 0) * k;
     } else if (args.sales) {
@@ -464,7 +465,7 @@ export const scopeTotals = scopedQuery({
         )
         .filter(q => q.eq(q.field("sales"), args.sales))
         .unique();
-      const k = await targetScale(ctx, cfg, args.periodId);
+      const k = (await targetScale(ctx, cfg, args.periodId)) * (await scopeWeight(ctx, gen, { sales: args.sales }));
       expected = (row?.expectedRevenue ?? 0) * k;
       expectedOrders = (row?.expectedOrders ?? 0) * k;
     } else {

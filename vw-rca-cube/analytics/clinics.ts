@@ -369,15 +369,16 @@ export async function clinicPerformanceMap(
     const actual = a?.revenue ?? 0;
     const orders = a?.orders ?? 0;
     const bundleOrders = a?.bundleOrders ?? 0;
+    const w = gf.weights[m.clinic] ?? 1;
     let expected = 0;
     let expectedOrders = 0;
     let expBundleOrd = 0;
     for (let i = 0; i < 7; i++) {
       const c = dowCounts[i];
       if (!c) continue;
-      expected += m.rev[i] * gf.rev * c;
-      expectedOrders += m.ord[i] * gf.ord * c;
-      expBundleOrd += m.bOrd[i] * gf.ord * c;
+      expected += m.rev[i] * gf.rev * w * c;
+      expectedOrders += m.ord[i] * gf.ord * w * c;
+      expBundleOrd += m.bOrd[i] * gf.ord * w * c;
     }
     byClinic.set(m.clinic, {
       actual,
@@ -637,6 +638,8 @@ export async function drill(
     // (analytics/baseline.ts). Computed for EVERY clinic, ordering or not, so clinic goals add up to the rep's, the
     // rep's to the lead's and the company's exactly. (Until 2026-10-16 ordering clinics were scaled to their rep while
     // non-ordering ones got an extra unscaled expectation on top, so clinic rows summed to more than the book.)
+    // goal / baseline for this clinic: the period factor, by its state's published goal
+    const w = gf.weights[m.clinic] ?? 1, fr = gf.rev * w, fo = gf.ord * w;
     let baseline = 0;
     let baselineOrders = 0;
     let baseBundleOrders = 0;
@@ -648,12 +651,12 @@ export async function drill(
       baselineOrders += m.ord[i] * c;
       baseBundleOrders += m.bOrd[i] * c;
       baseBundleRevenue += m.bRev[i] * c;
-      expBundleRev += m.bRev[i] * gf.rev * c;
-      expBundleOrd += m.bOrd[i] * gf.ord * c;
-      expPatients += (m.pat?.[i] ?? 0) * gf.ord * c;
+      expBundleRev += m.bRev[i] * fr * c;
+      expBundleOrd += m.bOrd[i] * fo * c;
+      expPatients += (m.pat?.[i] ?? 0) * fo * c;
     }
-    expected = baseline * gf.rev;
-    expectedOrders = baselineOrders * gf.ord;
+    expected = baseline * fr;
+    expectedOrders = baselineOrders * fo;
 
     // A brand-new clinic legitimately has expected=0 on any day it hasn't
     // ordered yet (no baseline history to project from), so this skip used
@@ -779,13 +782,13 @@ export async function drill(
       health,
       pstatus: m.pstatus ?? [],
       expected: scoped.expected,
-      baseline: scoped.expected / (gf.rev || 1),
+      baseline: scoped.expected / (fr || 1),
       baselineWeekly,
-      baselineOrders: scoped.expectedOrders / (gf.ord || 1),
+      baselineOrders: scoped.expectedOrders / (fo || 1),
       baseBundleOrders,
       baseBundleRevenue,
-      realChange: scoped.actual - scoped.expected / (gf.rev || 1),
-      ambition: scoped.expected - scoped.expected / (gf.rev || 1),
+      realChange: scoped.actual - scoped.expected / (fr || 1),
+      ambition: scoped.expected - scoped.expected / (fr || 1),
       actual: scoped.actual,
       delta,
       orders: scoped.orders,
@@ -815,7 +818,7 @@ export async function drill(
       lastTouchDate: m.lastTouchDate,
       signupDate: m.signupDate,
       firstOrder: m.firstOrder,
-      rateDow: m.rev.map(x => x * gf.rev),
+      rateDow: m.rev.map(x => x * fr),
       baseOrdersPerDay: m.ord.reduce((a, b) => a + b, 0) / 7,
     });
   }

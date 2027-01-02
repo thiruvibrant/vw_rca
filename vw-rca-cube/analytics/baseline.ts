@@ -23,7 +23,9 @@
  *  ambition    = goal - baseline          (the stretch above the baseline; additive, split by baseline share)
  *  shortfall vs goal = real change - ambition = actual - goal   (what the dashboard has always shown)
  */
-import { goalsForYear } from "./goalsYear";
+import { goalsForYear, publishedFor } from "./goalsYear";
+import { stateWeights } from "./stateWeights";
+import { isTeamScope, teamOf } from "./scope";
 import { windowP75 } from "./dateUtils";
 import type { QueryCtx } from "./_generated/server";
 
@@ -39,6 +41,8 @@ export type GoalFactors = {
   newGoalRevenue: number;
   /** false when the snapshot has no periodGoal row (older build): falls back to the window P75 multiplier. */
   found: boolean;
+  /** Each clinic's state weight when goals are published for the data year; empty otherwise (every clinic weighs 1). */
+  weights: Record<string, number>;
 };
 
 type GoalRow = {
@@ -151,6 +155,32 @@ export async function newGoalFor(
   return newGoalOf(row, await mainSettings(ctx), scopeBaseline);
 }
 
+/** State weights (analytics/stateWeights.ts) for the data year, by clinic. Empty when nothing is published for it. */
+export async function stateWeightsFor(ctx: { db: QueryCtx["db"] }, gen: number): Promise<Record<string, number>> {
+  const main = await ctx.db.query("config").withIndex("by_key", q => q.eq("key", "main")).unique();
+  const places = publishedFor(main as any)?.places;
+  if (!places) return {};
+  const metas = await ctx.db.query("clinicMeta").withIndex("by_gen", q => q.eq("gen", gen)).collect();
+  const of = stateWeights(metas, places);
+  return Object.fromEntries(metas.map(m => [m.clinic, of(m.clinic)]));
+}
+
+/** A rep's or team's weight: its clinics' weights by baseline. 1 for the company and when nothing is published. */
+export async function scopeWeight(ctx: { db: QueryCtx["db"] }, gen: number, scope: { sales?: string; teamLead?: string }): Promise<number> {
+  const weights = await stateWeightsFor(ctx, gen);
+  const lead = scope.teamLead ?? (isTeamScope(scope.sales) ? teamOf(scope.sales) : undefined);
+  if (!Object.keys(weights).length || (!lead && !scope.sales)) return 1;
+  const metas = await ctx.db.query("clinicMeta").withIndex("by_gen", q => q.eq("gen", gen)).collect();
+  let weighted = 0, plain = 0;
+  for (const m of metas) {
+    if (lead ? m.teamLead !== lead : m.sales !== scope.sales) continue;
+    const base = m.rev.reduce((t, x) => t + x, 0);
+    weighted += base * (weights[m.clinic] ?? 1);
+    plain += base;
+  }
+  return plain > 0 ? weighted / plain : 1;
+}
+
 export async function goalFactors(
   ctx: { db: QueryCtx["db"] },
   cfg: { gen?: number; annualTarget?: number; baselineMode?: string; p75?: { day: number[]; week: number; month: number } | null },
@@ -172,8 +202,9 @@ export async function goalFactors(
       goalOrders: row.goalOrders * k,
       newGoalRevenue: newGoalOf(row, st, row.baseRevenue),
       found: true,
+      weights: await stateWeightsFor(ctx, cfg.gen ?? 0),
     };
   }
   const f = windowP75(cfg);
-  return { rev: f, ord: f, baseRevenue: 0, goalRevenue: 0, baseOrders: 0, goalOrders: 0, newGoalRevenue: 0, found: false };
+  return { rev: f, ord: f, baseRevenue: 0, goalRevenue: 0, baseOrders: 0, goalOrders: 0, newGoalRevenue: 0, found: false, weights: {} };
 }
