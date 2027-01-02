@@ -24,6 +24,7 @@ export function goalSummary(a: { published: YearGoals; clinics: GoalClinic[]; la
   const lead = scope.teamLead ?? (isTeamScope(scope.sales) ? teamOf(scope.sales) : undefined);
   const company = lead ? isCompanyLead(lead) : !scope.sales;
   const mine = company ? clinics : clinics.filter(c => (lead ? c.teamLead === lead : c.sales === scope.sales));
+  // shortcut: sales of a clinic the snapshot does not hold count for the company only; holds while the window starts by 1 January of the plan year
   const ids = new Set(mine.map(c => c.clinic));
   const inScope = (rows: OrderRow[]) => (company ? rows : rows.filter(r => ids.has(r.clinic)));
 
