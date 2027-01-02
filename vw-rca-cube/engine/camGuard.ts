@@ -75,6 +75,7 @@ export const CAM_RULES: Record<string, Rule> = {
   // FZ score targets (Foundation Zoomer -> Cross-sell candidates): same shape as the book, one rep only.
   "fzScores:clinics": BOOK,
   "repView:pace": BOOK,
+  "goals:summary": BOOK,
   "repView:clinicDetail": BOOK,
   "repView:rowsByFocus": BOOK,
   "repView:teamEffort": BOOK,

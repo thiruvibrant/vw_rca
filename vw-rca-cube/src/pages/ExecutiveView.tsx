@@ -1,3 +1,4 @@
+import { Goals2027 } from "./Goals2027";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { LineChart as LineChartIcon } from "lucide-react";
 import { api } from "@/lib/api";
@@ -721,6 +722,8 @@ export function ExecutiveView({
           </div>
         </section>
       ) : null}
+
+      <Goals2027 teamLead={teamLead || undefined} />
 
       <MomentumTile teamLead={teamLead || undefined} />
 

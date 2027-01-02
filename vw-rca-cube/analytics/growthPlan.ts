@@ -90,6 +90,20 @@ export function planSlowDays(year: number): number | null {
   return any ? n : null;
 }
 
+/** The planner's products in one order-family string; `multi` when it holds two or more, which makes it a bundle. */
+export function productKeys(fam: string, unmapped?: Set<string>): { keys: Set<string>; multi: boolean } {
+  const keys = new Set<string>(), other = new Set<string>();
+  for (const name of splitFamilies(fam)) {
+    const k = familyKeyOf(name);
+    if (k) { keys.add(k); continue; }
+    const o = OTHER_RULES.find(([re]) => re.test(name))?.[1];
+    if (o) other.add(o); else if (name !== "Unmapped") unmapped?.add(name);
+  }
+  if (!keys.size) { const o = OTHER_RULES.find(([, k]) => other.has(k)); if (o) keys.add(o[1]); }
+  return { keys, multi: keys.size >= 2 };
+}
+export const isBundled = (key: string, multi: boolean) => multi || SELF_BUNDLE.has(key);
+
 export function buildPlanData(args: { start: string; end: string; planYear: number; days: DayRev[]; fams: FamRow[]; funnel: FunnelRaw | null }): PlanData {
   const { start, end } = args;
   const cal = eachDay(start, end);
@@ -106,19 +120,11 @@ export function buildPlanData(args: { start: string; end: string; planYear: numb
   for (const r of args.fams) {
     bundleOrders += r.bord;
     bundleRev += r.brev;
-    const keys = new Set<string>(), other = new Set<string>();
-    for (const name of splitFamilies(r.fam)) {
-      const k = familyKeyOf(name);
-      if (k) { keys.add(k); continue; }
-      const o = OTHER_RULES.find(([re]) => re.test(name))?.[1];
-      if (o) other.add(o); else if (name !== "Unmapped") unmapped.add(name);
-    }
-    if (!keys.size) { const o = OTHER_RULES.find(([, k]) => other.has(k)); if (o) keys.add(o[1]); }
-    const multi = keys.size >= 2;
+    const { keys, multi } = productKeys(r.fam, unmapped);
     for (const k of keys) {
       const p = perKey.get(k) ?? perKey.set(k, { n: 0, bundled: 0, singleN: 0, singleRev: 0 }).get(k)!;
       p.n += r.n;
-      if (multi || SELF_BUNDLE.has(k)) p.bundled += r.n;
+      if (isBundled(k, multi)) p.bundled += r.n;
       else { p.singleN += r.n; p.singleRev += r.rev; }
     }
     if (multi) {

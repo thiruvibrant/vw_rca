@@ -38,6 +38,7 @@ export const SERVED_MODULES = [
   "gutLists",
   "growthPlan",
   "growthStates",
+  "goals",
   "clinicalTouch",
   "plan",
   "familyLaunch",

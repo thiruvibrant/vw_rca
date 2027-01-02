@@ -6,6 +6,7 @@
  * "Sales perf KPIs v2" + KPI library). Numbers come from convex/repView.ts.
  */
 const SHOW_SANKEY = true;
+import { Goals2027 } from "./Goals2027";
 import { Logo } from "@/components/Logo";
 import { ScorecardGuide, guideIdFor, guideNav, openGuide } from "./ScorecardGuide";
 import { CohortFlow } from "./CohortFlow";
@@ -531,6 +532,7 @@ export function RepView(props: {
       <main className="rv-main">
         <TourGuide tab={tab} setTab={setTab} />
         {!searchSel && tab !== "scorecard" && !((props.clinicTerm ?? "").trim().length >= 2 || (props.provTerm ?? "").trim().length >= 2) ? <TabGuide tab={tab} /> : null}
+        {!searchSel && sales && ["today", "week", "month", "quarter", "custom"].includes(tab) ? <QuietBoundary><Goals2027 sales={sales} /></QuietBoundary> : null}
         {searchSel ? (
           <SearchDetailPage sel={searchSel} periodId={activePeriodId} winLabel={activeLabel} sales={sales} onBack={() => setSearchSel(null)} />
         ) : ((props.clinicTerm ?? "").trim().length >= 2 || (props.provTerm ?? "").trim().length >= 2) ? (
